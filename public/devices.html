@@ -175,8 +175,8 @@
           <div class="device-control">
             <div class="device-control-title">💡 ${ui('control_light')} — <span id="light-${d.id}">${st(d.light)}</span></div>
             <div class="device-control-buttons">
-              <button class="store-button dark sm" onclick="sendCmd('${d.id}','light/on',  'light-${d.id}','on')">${ui('btn_on')}</button>
-              <button class="store-button sm light" onclick="sendCmd('${d.id}','light/off', 'light-${d.id}','off')">${ui('btn_off')}</button>
+              <button class="store-button dark sm" onclick="              sendCmd('${d.id}','light','on',  'light-${d.id}','on')">${ui('btn_on')}</button>
+                            <button class="store-button sm light" onclick="sendCmd('${d.id}','light','off', 'light-${d.id}','off')">${ui('btn_off')}</button>
             </div>
           </div>
 
@@ -197,8 +197,8 @@
           <div class="device-control">
             <div class="device-control-title">⚙️ ${ui('control_motor')} — <span id="motor-${d.id}">${st(d.motor)}</span></div>
             <div class="device-control-buttons">
-              <button class="store-button dark sm" onclick="sendCmd('${d.id}','motor/run',  'motor-${d.id}','running')">${ui('btn_run')}</button>
-              <button class="store-button sm light" onclick="sendCmd('${d.id}','motor/stop', 'motor-${d.id}','stopped')">${ui('btn_stop')}</button>
+              <button class="store-button dark sm" onclick="              sendCmd('${d.id}','motor','run',  'motor-${d.id}','running')">${ui('btn_run')}</button>
+                            <button class="store-button sm light" onclick="sendCmd('${d.id}','motor','stop', 'motor-${d.id}','stopped')">${ui('btn_stop')}</button>
             </div>
           </div>
 
@@ -238,11 +238,13 @@
       return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    async function sendCmd(deviceId, endpoint, statusSpanId, expectedVal) {
+    async function sendCmd(deviceId, endpoint, state, statusSpanId, expectedVal) {
       const statusEl = document.getElementById('cmd-status-' + deviceId);
       statusEl.className = 'device-status-msg';
       try {
-        const res  = await fetch(`${API_URL}/devices/${deviceId}/${endpoint}`, { method: 'POST', headers: authHeaders() });
+        const res  = await fetch(`${API_URL}/devices/${deviceId}/${endpoint}`, {
+          method: 'POST', headers: authHeaders(), body: JSON.stringify({ state })
+        });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || ui('err_command_failed'));
         const spanEl = document.getElementById(statusSpanId);
@@ -283,14 +285,14 @@
       const statusEl = document.getElementById('cmd-status-' + deviceId);
       const color = document.getElementById('wave-color-' + deviceId).value;
       const brightness = Number(document.getElementById('wave-brightness-' + deviceId).value);
-      const motorSpeed = Number(document.getElementById('wave-speed-' + deviceId).value);
+      const speed = Number(document.getElementById('wave-speed-' + deviceId).value);
       const durationSeconds = Number(document.getElementById('wave-duration-' + deviceId).value);
 
       try {
         const res = await fetch(`${API_URL}/devices/${deviceId}/wave`, {
           method: 'POST',
           headers: authHeaders(),
-          body: JSON.stringify({ color, brightness, motorSpeed, durationSeconds })
+          body: JSON.stringify({ color, brightness, speed, durationSeconds })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || ui('err_wave_failed'));
@@ -307,9 +309,10 @@
     async function stopWave(deviceId) {
       const statusEl = document.getElementById('cmd-status-' + deviceId);
       try {
-        const res = await fetch(`${API_URL}/devices/${deviceId}/wave/stop`, {
+        const res = await fetch(`${API_URL}/devices/        ${deviceId}/wave`, {
           method: 'POST',
-          headers: authHeaders()
+                  headers: authHeaders(),
+                  body: JSON.stringify({ speed: 0 })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || ui('err_wave_stop_failed'));
