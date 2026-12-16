@@ -83,8 +83,9 @@
             </div>
             <div class="product-card-footer">
               <strong>${escapeHtml(storefront.price(product))}</strong>
-              <button class="text-button" onclick="addToCart(${products.indexOf(product)})" ${!storefront.hasPrice(product) || !product.name || !(product.stock_quantity > 0) ? 'disabled' : ''}>${ui('shop_add_to_cart')} <span aria-hidden="true">→</span></button>
+              <button class="text-button" onclick="addToCart(${products.indexOf(product)})" ${!storefront.hasPrice(product) || !product.name || !storefront.stockInfo(product).available ? 'disabled' : ''}>${storefront.stockInfo(product).available ? ui('shop_add_to_cart') + ' <span aria-hidden="true">→</span>' : ui('shop_sold_out')}</button>
             </div>
+            <p class="stock-message ${storefront.stockInfo(product).available ? (storefront.stockInfo(product).low ? 'low' : '') : 'sold-out'}">${escapeHtml(storefront.stockText(product))}</p>
           </div>
         </article>
       `).join('');
@@ -116,8 +117,12 @@
 
     function addToCart(index) {
       const product = products[index];
-      if (!product || !product.name || !storefront.hasPrice(product) || !(product.stock_quantity > 0)) return;
-      storefront.addToCart(product, 1);
+      if (!product || !product.name || !storefront.hasPrice(product) || !storefront.stockInfo(product).available) return;
+      if (!storefront.addToCart(product, 1)) {
+        const notice = document.getElementById('sort-notice');
+        notice.hidden = false;
+        notice.textContent = ui('shop_max_in_cart').replace('{count}', storefront.stockInfo(product).max);
+      }
     }
 
     window.__i18nOnLanguageChange = function() {

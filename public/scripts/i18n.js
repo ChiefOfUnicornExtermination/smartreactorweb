@@ -1499,6 +1499,20 @@
     stepKeys.forEach((key, index) => { translations[locale][key] = stepTranslations[locale][index]; });
   });
 
+  const stockTranslations = {
+    en: ['Only {count} left', 'Sold out', 'You already have all {count} available in your cart.', '{name}: quantity reduced to {count}, the amount in stock.', '{name} is sold out and was removed from your cart.', '{name}: only {count} available. Your cart was updated; please review it and try again.', '{name} is sold out and was removed from your cart. Please review it and try again.'],
+    ja: ['残り{count}点', '売り切れ', '在庫の{count}点すべてがすでにカートに入っています。', '{name}：数量を在庫数の{count}に変更しました。', '{name}は売り切れのため、カートから削除しました。', '{name}：在庫は{count}点のみです。カートを更新しました。内容を確認してもう一度お試しください。', '{name}は売り切れのため、カートから削除しました。内容を確認してもう一度お試しください。'],
+    es: ['Solo quedan {count}', 'Agotado', 'Ya tienes en el carrito las {count} unidades disponibles.', '{name}: cantidad reducida a {count}, las unidades en stock.', '{name} está agotado y se eliminó de tu carrito.', '{name}: solo hay {count} disponibles. Se actualizó tu carrito; revísalo e inténtalo de nuevo.', '{name} está agotado y se eliminó de tu carrito. Revísalo e inténtalo de nuevo.'],
+    fr: ['Plus que {count}', 'Épuisé', 'Vous avez déjà les {count} unités disponibles dans votre panier.', '{name} : quantité réduite à {count}, le stock disponible.', '{name} est épuisé et a été retiré de votre panier.', '{name} : seulement {count} disponible(s). Votre panier a été mis à jour ; vérifiez-le et réessayez.', '{name} est épuisé et a été retiré de votre panier. Vérifiez-le et réessayez.'],
+    de: ['Nur noch {count} verfügbar', 'Ausverkauft', 'Du hast bereits alle {count} verfügbaren Stück im Warenkorb.', '{name}: Menge auf {count} reduziert, den verfügbaren Bestand.', '{name} ist ausverkauft und wurde aus deinem Warenkorb entfernt.', '{name}: nur noch {count} verfügbar. Dein Warenkorb wurde aktualisiert; bitte prüfen und erneut versuchen.', '{name} ist ausverkauft und wurde aus deinem Warenkorb entfernt. Bitte prüfen und erneut versuchen.'],
+    'zh-TW': ['僅剩 {count} 件', '已售完', '購物車中已有全部 {count} 件現貨。', '{name}：數量已調整為庫存的 {count} 件。', '{name} 已售完，已從購物車移除。', '{name}：僅剩 {count} 件。購物車已更新，請確認後重試。', '{name} 已售完，已從購物車移除。請確認後重試。'],
+    ko: ['{count}개 남음', '품절', '구매 가능한 {count}개가 이미 장바구니에 있습니다.', '{name}: 수량을 재고 수량인 {count}개로 조정했습니다.', '{name} 상품은 품절되어 장바구니에서 삭제되었습니다.', '{name}: {count}개만 구매할 수 있습니다. 장바구니가 업데이트되었으니 확인 후 다시 시도해 주세요.', '{name} 상품은 품절되어 장바구니에서 삭제되었습니다. 확인 후 다시 시도해 주세요.']
+  };
+  const stockKeys = ['shop_low_stock', 'shop_sold_out', 'shop_max_in_cart', 'cart_stock_reduced', 'cart_stock_removed', 'checkout_stock_limited', 'checkout_stock_sold_out'];
+  Object.keys(stockTranslations).forEach(locale => {
+    stockKeys.forEach((key, index) => { translations[locale][key] = stockTranslations[locale][index]; });
+  });
+
   function getBrowserLang() {
     const lang = (navigator.language || navigator.userLanguage || 'en').toLowerCase();
     if (lang.startsWith('zh')) return 'zh-TW';

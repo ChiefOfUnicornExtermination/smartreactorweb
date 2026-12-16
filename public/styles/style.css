@@ -238,6 +238,9 @@ body {
 .detail-price { font-size: 21px; margin-bottom: 25px; }
 .detail-description { max-width: 470px; color: #596164; line-height: 1.7; margin-bottom: 18px; }
 .stock-message { font-size: 14px; margin-bottom: 22px; }
+.stock-message.low { color: #b45f06; font-weight: 600; }
+.stock-message.sold-out { color: #9d2d2d; font-weight: 600; }
+.product-card .stock-message { margin: 0; padding: 0 16px 14px; font-size: 13px; }
 .quantity-control { display: flex; align-items: center; gap: 15px; margin-bottom: 22px; font-size: 14px; }
 .quantity-control input, .cart-item input { width: 70px; padding-left: 0.5rem; border: 1px solid #aeb4b3; background: #fff; line-height: 2rem; border-radius: 4px; }
 .cart-layout, .checkout-layout { display: grid; grid-template-columns: 1.5fr 1fr; gap: 50px; align-items: start; }
