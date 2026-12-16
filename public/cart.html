@@ -24,20 +24,24 @@
     const esc = storefront.escapeHtml;
     const ui = (key) => window.i18n ? window.i18n.t(key) : key;
     let products = [];
+    let notices = [];
     let requestId = 0;
     function renderCart() {
       const cart = storefront.cart();
       storefront.updateCartCount();
-      if (!cart.length) { document.getElementById('cart-content').innerHTML = '<div class="empty-store"><h2>' + ui('cart_empty_title') + '</h2><p>' + ui('cart_empty_text') + '</p><a class="store-button dark" href="/shop.html">' + ui('cart_shop_products') + '</a></div>'; return; }
+      const noticeHtml = notices.length ? `<div class="store-status error" role="alert">${notices.map(message => `<p>${esc(message)}</p>`).join('')}</div>` : '';
+      if (!cart.length) { document.getElementById('cart-content').innerHTML = noticeHtml + '<div class="empty-store"><h2>' + ui('cart_empty_title') + '</h2><p>' + ui('cart_empty_text') + '</p><a class="store-button dark" href="/shop.html">' + ui('cart_shop_products') + '</a></div>'; return; }
       const entries = cart.map(item => ({ item, product: products.find(product => String(product.id) === String(item.product_id)) }));
       const currency = entries[0].product && entries[0].product.currency;
       const canSum = entries.every(({ product }) => product && storefront.hasPrice(product) && product.currency === currency);
       const subtotal = canSum ? entries.reduce((sum, { item, product }) => sum + product.amount_minor * item.quantity, 0) : null;
-      document.getElementById('cart-content').innerHTML = `<div class="cart-layout"><div class="cart-items">${entries.map(({ item, product }, index) => {
+      document.getElementById('cart-content').innerHTML = noticeHtml + `<div class="cart-layout"><div class="cart-items">${entries.map(({ item, product }, index) => {
+        const max = product ? storefront.stockInfo(product).max : Infinity;
+        const stockLine = product && storefront.stockInfo(product).low ? `<p class="stock-message low">${esc(storefront.stockText(product))}</p>` : '';
         const name = product && product.name || ui('store_product_unavailable');
         const itemPrice = product ? storefront.price(product) : ui('store_price_unavailable');
         const linePrice = product && storefront.hasPrice(product) ? storefront.formatMoney(product.amount_minor * item.quantity, product.currency) : ui('store_price_unavailable');
-        return `<article class="cart-item"><img src="${esc(product ? storefront.image(product) : '/images/shop.png')}" alt="${esc(name)}"><div class="cart-item-copy"><h2>${esc(name)}</h2><p>${esc(itemPrice)}</p><label>${ui('shop_quantity')} <input type="number" min="1" value="${item.quantity}" onchange="changeQuantity(${index}, this.value)"></label></div><strong>${esc(linePrice)}</strong><button class="remove-button" onclick="removeItem(${index})">${ui('cart_remove')}</button></article>`;
+        return `<article class="cart-item"><img src="${esc(product ? storefront.image(product) : '/images/shop.png')}" alt="${esc(name)}"><div class="cart-item-copy"><h2>${esc(name)}</h2><p>${esc(itemPrice)}</p>${stockLine}<label>${ui('shop_quantity')} <input type="number" min="1" ${Number.isFinite(max) ? `max="${max}"` : ''} value="${item.quantity}" onchange="changeQuantity(${index}, this.value)"></label></div><strong>${esc(linePrice)}</strong><button class="remove-button" onclick="removeItem(${index})">${ui('cart_remove')}</button></article>`;
       }).join('')}</div><aside class="order-summary"><h2>${ui('cart_order_summary')}</h2><div><span>${ui('cart_subtotal')}</span><strong>${esc(subtotal !== null && Number.isSafeInteger(subtotal) ? storefront.formatMoney(subtotal, currency) : ui('store_subtotal_unavailable'))}</strong></div><a class="store-button full-width" href="/checkout.html">${ui('cart_checkout')}</a></aside></div>`;
     }
     async function loadCart() {
@@ -49,13 +53,24 @@
         const result = await storefront.fetchProducts();
         if (currentRequest !== requestId) return;
         products = result;
+        notices = storefront.reconcileCart(products).map(storefront.adjustmentMessage);
         renderCart();
       } catch (error) {
         if (currentRequest === requestId) document.getElementById('cart-content').innerHTML = `<p class="store-status error">${esc(error.message)}</p><button type="button" class="store-button" onclick="loadCart()">${ui('store_retry')}</button>`;
       }
     }
-    function changeQuantity(index, value) { const cart = storefront.cart(); const quantity = Number(value); cart[index].quantity = Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1; localStorage.setItem('shopping_cart', JSON.stringify(cart)); renderCart(); }
-    function removeItem(index) { const cart = storefront.cart(); cart.splice(index, 1); localStorage.setItem('shopping_cart', JSON.stringify(cart)); renderCart(); }
+    function changeQuantity(index, value) {
+      const cart = storefront.cart();
+      const quantity = Number(value);
+      const product = products.find(candidate => String(candidate.id) === String(cart[index].product_id));
+      const max = product ? storefront.stockInfo(product).max : Infinity;
+      cart[index].quantity = Math.min(Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 1, Math.max(1, max));
+      notices = [];
+      if (quantity > max && product) notices = [storefront.adjustmentMessage({ name: product.name || ui('store_product_unavailable'), removed: false, count: max })];
+      storefront.saveCart(cart);
+      renderCart();
+    }
+    function removeItem(index) { const cart = storefront.cart(); cart.splice(index, 1); notices = []; localStorage.setItem('shopping_cart', JSON.stringify(cart)); renderCart(); }
     window.__i18nOnLanguageChange = loadCart;
     storefront.initCountry(loadCart);
     storefront.updateCartCount();

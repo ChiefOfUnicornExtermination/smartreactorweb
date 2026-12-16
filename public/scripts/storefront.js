@@ -71,18 +71,78 @@
     return JSON.parse(localStorage.getItem('shopping_cart') || '[]');
   }
 
+  const LOW_STOCK = 5;
+
+  // Missing stock fields (older API) are treated as available with no cap.
+  function stockInfo(product) {
+    const raw = [product.stock_quantity, product.stock].find(value => typeof value === 'number' && Number.isFinite(value));
+    const quantity = raw === undefined ? null : Math.max(0, Math.floor(raw));
+    const flag = [product.in_stock, product.available].find(value => typeof value === 'boolean');
+    const available = flag !== undefined ? flag && (quantity === null || quantity > 0) : (quantity === null || quantity > 0);
+    return {
+      available,
+      max: !available ? 0 : quantity === null ? Infinity : quantity,
+      low: available && quantity !== null && quantity <= LOW_STOCK,
+      quantity
+    };
+  }
+
+  function stockText(product) {
+    const stock = stockInfo(product);
+    const t = (key, params) => window.i18n.t(key, params);
+    if (!stock.available) return t('shop_sold_out');
+    return stock.low ? t('shop_low_stock', { count: stock.quantity }) : t('shop_in_stock');
+  }
+
+  function cartQuantity(productId) {
+    const existing = cart().find(item => String(item.product_id) === String(productId));
+    return existing ? existing.quantity : 0;
+  }
+
+  function saveCart(items) {
+    localStorage.setItem('shopping_cart', JSON.stringify(items));
+  }
+
+  // Adds up to the remaining stock; returns the number actually added (0 if the cart already holds all of it).
   function addToCart(product, quantity) {
     const items = cart();
     const existing = items.find(item => String(item.product_id) === String(product.id));
-    if (existing) existing.quantity += quantity;
-    else items.push({ product_id: product.id, quantity });
-    localStorage.setItem('shopping_cart', JSON.stringify(items));
+    const room = stockInfo(product).max - (existing ? existing.quantity : 0);
+    const added = Math.min(quantity, room);
+    if (!(added > 0)) return 0;
+    if (existing) existing.quantity += added;
+    else items.push({ product_id: product.id, quantity: added });
+    saveCart(items);
     location.href = '/cart.html';
+    return added;
+  }
+
+  // Clamps cart lines to current stock and drops sold-out ones; returns what changed.
+  function reconcileCart(products) {
+    const adjustments = [];
+    const kept = [];
+    cart().forEach(item => {
+      const product = products.find(candidate => String(candidate.id) === String(item.product_id));
+      if (!product) { kept.push(item); return; }
+      const stock = stockInfo(product);
+      const name = product.name || window.i18n.t('store_product_unavailable');
+      if (!stock.available) adjustments.push({ name, removed: true, count: 0 });
+      else if (item.quantity > stock.max) {
+        kept.push(Object.assign({}, item, { quantity: stock.max }));
+        adjustments.push({ name, removed: false, count: stock.max });
+      } else kept.push(item);
+    });
+    if (adjustments.length) saveCart(kept);
+    return adjustments;
+  }
+
+  function adjustmentMessage(adjustment) {
+    return window.i18n.t(adjustment.removed ? 'cart_stock_removed' : 'cart_stock_reduced', { name: adjustment.name, count: adjustment.count });
   }
 
   function updateCartCount() {
     document.getElementById('cart-count').textContent = cart().reduce((total, item) => total + item.quantity, 0);
   }
 
-  window.storefront = { apiUrl, stripeKey, escapeHtml, initCountry, fetchProducts, hasPrice, formatMoney, price, image, cart, addToCart, updateCartCount };
+  window.storefront = { apiUrl, stripeKey, escapeHtml, initCountry, fetchProducts, hasPrice, formatMoney, price, image, cart, saveCart, cartQuantity, stockInfo, stockText, addToCart, reconcileCart, adjustmentMessage, updateCartCount };
 })();

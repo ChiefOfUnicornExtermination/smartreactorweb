@@ -206,11 +206,35 @@
     return { response, data: data || {} };
   }
 
+  // Names the short item, caps the cart line to what is left (removing it when sold out) and returns a message.
+  async function resolveStockError(data) {
+    const available = Math.max(0, Math.floor(Number(data.available) || 0));
+    let name = window.i18n.t('store_product_unavailable');
+    try {
+      const product = (await storefront.fetchProducts()).find(candidate => String(candidate.id) === String(data.product_id));
+      if (product && product.name) name = product.name;
+    } catch (error) { /* keep the generic name */ }
+    const items = storefront.cart();
+    const index = items.findIndex(item => String(item.product_id) === String(data.product_id));
+    if (index !== -1) {
+      if (available < 1) items.splice(index, 1);
+      else items[index].quantity = Math.min(items[index].quantity, available);
+      storefront.saveCart(items);
+      try { storefront.updateCartCount(); } catch (error) { /* header may be absent */ }
+    }
+    return { key: available < 1 ? 'checkout_stock_sold_out' : 'checkout_stock_limited', params: { name, count: available } };
+  }
+
   // Maps an API failure to a message; stale quotes are discarded so the shopper must re-quote.
   function handleApiError(response, data, fallbackKey) {
     const code = String(data.code || data.error || '');
     if (response.status === 401) {
       showCheckoutMessage('shipping_signin', null, true, 'signin');
+    } else if (code === 'stock_unavailable') {
+      resolveStockError(data).then(result => {
+        clearQuote();
+        showCheckoutMessage(result.key, result.params, true, 'cart');
+      });
     } else if (/stock|unavailable_item|sold_out/i.test(code)) {
       showCheckoutMessage('checkout_out_of_stock', null, true, 'cart');
     } else if (/expired|changed|stale|mismatch/i.test(code) || response.status === 410) {
@@ -352,6 +376,11 @@
         localStorage.setItem('shopping_cart', '[]');
         try { storefront.updateCartCount(); } catch (error) { /* header may be absent */ }
         location.href = '/purchase-success.html?order_id=' + encodeURIComponent(data.order_id);
+        return;
+      }
+      if (data.code === 'stock_unavailable') {
+        const result = await resolveStockError(data);
+        showCheckoutMessage(result.key, result.params, true, 'cart');
         return;
       }
       showCheckoutMessage(response.status === 401 ? 'checkout_order_signin' : 'checkout_order_failed', null, true, response.status === 401 ? 'signin' : null);
@@ -519,6 +548,10 @@
         } else if (data.code === 'invalid_address') {
           const fields = Array.isArray(data.fields) ? data.fields.filter(field => Object.hasOwn(fieldKeys, field)) : [];
           showMessage(fields.length ? 'shipping_invalid_fields' : 'shipping_invalid_address', fields.length ? { fields } : null, true);
+        } else if (data.code === 'stock_unavailable') {
+          const result = await resolveStockError(data);
+          if (currentVersion !== version) return;
+          showMessage(result.key, result.params, true);
         } else if (data.code === 'shipping_unavailable') {
           showMessage('shipping_no_options', null, true);
         } else {
