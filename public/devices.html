@@ -259,8 +259,9 @@
     }
 
     async function setColor(deviceId, color) {
-      document.querySelectorAll(`#dc-${deviceId} .color-swatch`).forEach(s => s.classList.remove('active'));
-      const clicked = [...document.querySelectorAll(`#dc-${deviceId} .color-swatch`)].find(s => s.dataset.color === color);
+      const swatches = [...(document.getElementById('dc-' + deviceId)?.querySelectorAll('.color-swatch') || [])];
+      swatches.forEach(s => s.classList.remove('active'));
+      const clicked = swatches.find(s => s.dataset.color === color);
       if (clicked) clicked.classList.add('active');
 
       const statusEl = document.getElementById('cmd-status-' + deviceId);
