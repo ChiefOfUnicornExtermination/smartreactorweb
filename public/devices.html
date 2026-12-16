@@ -161,7 +161,7 @@
               <h3 id="name-${d.id}">${escHtml(d.name)}</h3>
               <div class="device-id">${escHtml(d.id)}</div>
             </div>
-            <span class="device-status ${d.online ? 'online' : 'offline'}">${d.online ? ui('device_online') : ui('device_offline')}</span>
+            ${d.online === true ? `<span class="device-status online">${ui('device_online')}</span>` : d.online === false ? `<span class="device-status offline">${ui('device_offline')}</span>` : ''}
           </div>
 
           <!-- Rename -->
