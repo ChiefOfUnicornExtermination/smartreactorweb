@@ -309,10 +309,10 @@
     async function stopWave(deviceId) {
       const statusEl = document.getElementById('cmd-status-' + deviceId);
       try {
-        const res = await fetch(`${API_URL}/devices/        ${deviceId}/wave`, {
+        const res = await fetch(`${API_URL}/devices/${deviceId}/wave`, {
           method: 'POST',
-                  headers: authHeaders(),
-                  body: JSON.stringify({ speed: 0 })
+          headers: authHeaders(),
+          body: JSON.stringify({ speed: 0 })
         });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || ui('err_wave_stop_failed'));
