@@ -1471,6 +1471,20 @@
     checkoutKeys.forEach((key, index) => { translations[locale][key] = checkoutTranslations[locale][index]; });
   });
 
+  const modalTranslations = {
+    en: ['Payment details', 'Close', 'Return to payment'],
+    ja: ['お支払い情報', '閉じる', '支払いに戻る'],
+    es: ['Datos de pago', 'Cerrar', 'Volver al pago'],
+    fr: ['Informations de paiement', 'Fermer', 'Retour au paiement'],
+    de: ['Zahlungsdaten', 'Schließen', 'Zurück zur Zahlung'],
+    'zh-TW': ['付款資料', '關閉', '返回付款'],
+    ko: ['결제 정보', '닫기', '결제로 돌아가기']
+  };
+  const modalKeys = ['checkout_payment_title', 'checkout_close', 'checkout_resume_payment'];
+  Object.keys(modalTranslations).forEach(locale => {
+    modalKeys.forEach((key, index) => { translations[locale][key] = modalTranslations[locale][index]; });
+  });
+
   const stepTranslations = {
     en: ['1. Choose shipping', '2. Payment details', '3. Pay', 'Select a shipping option first.', 'Next: press Enter payment details to show the card form.', 'Complete your payment details to show Pay now.', 'Ready: press Pay now to place your order.'],
     ja: ['1. 配送方法を選択', '2. お支払い情報', '3. 支払い', 'まず配送方法を選択してください。', '次へ：「お支払い情報を入力」を押してカード入力欄を表示します。', 'お支払い情報を入力すると「今すぐ支払う」が表示されます。', '準備完了：「今すぐ支払う」を押して注文を確定します。'],

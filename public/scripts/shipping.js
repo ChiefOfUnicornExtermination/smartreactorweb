@@ -25,8 +25,12 @@
   const cstatus = document.getElementById('checkout-status');
   const clink = document.getElementById('checkout-link');
   const payStart = document.getElementById('payment-start');
-  const paySection = document.getElementById('payment-section');
   const payButton = document.getElementById('pay-button');
+  const modal = document.getElementById('payment-modal');
+  const dialog = modal.querySelector('.payment-dialog');
+  const pstatus = document.getElementById('payment-status');
+  const plink = document.getElementById('payment-link');
+  let inertified = [];
   let checkout = null;
   let checkoutTimer = null;
   let selectSeq = 0;
@@ -43,10 +47,53 @@
   const stepItems = Array.from(document.querySelectorAll('#checkout-steps li'));
   const stepHint = document.getElementById('checkout-step-hint');
 
+  function modalOpen() { return !modal.hidden; }
+
+  function openModal() {
+    if (modalOpen()) return;
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
+    inertified = Array.from(document.body.children).filter(el => el !== modal && el.tagName !== 'SCRIPT' && !el.inert);
+    inertified.forEach(el => { el.inert = true; });
+    dialog.focus();
+  }
+
+  function closeModal(force) {
+    if (!modalOpen() || (paying && !force)) return;
+    modal.hidden = true;
+    document.body.classList.remove('modal-open');
+    inertified.forEach(el => { el.inert = false; });
+    inertified = [];
+    if (!force && !payStart.disabled) payStart.focus();
+  }
+
+  function focusables() {
+    return Array.from(dialog.querySelectorAll('button, a[href], input, select, textarea, iframe'))
+      .filter(el => !el.disabled && !el.hidden && !el.closest('[hidden]') && el.getClientRects().length);
+  }
+
+  // Sentinels catch Tab leaving the dialog, including from inside Stripe's iframes.
+  modal.querySelectorAll('.payment-sentinel').forEach(sentinel => {
+    sentinel.addEventListener('focus', () => {
+      const items = focusables();
+      const target = sentinel.dataset.edge === 'start' ? items[items.length - 1] : items[0];
+      (target || dialog).focus();
+    });
+  });
+
+  modal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { event.preventDefault(); closeModal(); }
+  });
+  modal.addEventListener('mousedown', event => { if (event.target === modal) closeModal(); });
+  document.getElementById('payment-close').addEventListener('click', () => closeModal());
+
   // Keeps both buttons, the step list and the hint in sync with checkout state.
   function updateUi() {
     const step = !checkout ? 0 : (paymentMounted || paidIntent ? 2 : 1);
-    payStart.disabled = !checkout || starting || paymentMounted || !!paidIntent;
+    payStart.disabled = !checkout || starting;
+    const startKey = paymentMounted || paidIntent ? 'checkout_resume_payment' : 'checkout_continue_payment';
+    payStart.dataset.i18n = startKey;
+    if (window.i18n) payStart.textContent = window.i18n.t(startKey);
     payButton.hidden = !(paying || paidIntent || (paymentMounted && paymentComplete));
     payButton.disabled = paying;
     stepItems.forEach((item, index) => {
@@ -68,23 +115,29 @@
 
   function renderCheckoutMessage() {
     if (!window.i18n) return;
-    cstatus.textContent = cmessage ? (cmessage.text || window.i18n.t(cmessage.key, cmessage.params && cmessage.params.expiresAt
+    const text = cmessage ? (cmessage.text || window.i18n.t(cmessage.key, cmessage.params && cmessage.params.expiresAt
       ? { time: new Date(cmessage.params.expiresAt).toLocaleString(window.i18n.getLocale()) } : cmessage.params)) : '';
-    cstatus.classList.toggle('error', !!(cmessage && cmessage.error));
+    [cstatus, pstatus].forEach(el => {
+      el.textContent = text;
+      el.classList.toggle('error', !!(cmessage && cmessage.error));
+    });
     const link = cmessage && cmessage.link;
-    clink.hidden = !link;
-    if (link === 'signin') {
-      clink.href = '/index.html';
-      clink.textContent = window.i18n.t('sign_in_btn');
-    } else if (link === 'cart') {
-      clink.href = '/cart.html';
-      clink.textContent = window.i18n.t('shop_cart_title');
-    }
+    [clink, plink].forEach(el => {
+      el.hidden = !link;
+      if (link === 'signin') {
+        el.href = '/index.html';
+        el.textContent = window.i18n.t('sign_in_btn');
+      } else if (link === 'cart') {
+        el.href = '/cart.html';
+        el.textContent = window.i18n.t('shop_cart_title');
+      }
+    });
   }
 
   function resetCheckout() {
     selectSeq++;
     clearTimeout(checkoutTimer);
+    closeModal(true);
     checkout = null;
     idempotencyKey = null;
     stripe = null;
@@ -219,6 +272,7 @@
     const quoteId = checkout.checkout_quote_id;
     starting = true;
     updateUi();
+    openModal();
     showCheckoutMessage('checkout_loading_payment', null, false);
     try {
       idempotencyKey = idempotencyKey || crypto.randomUUID();
@@ -309,7 +363,9 @@
     }
   }
 
-  payStart.addEventListener('click', startPayment);
+  payStart.addEventListener('click', () => {
+    if (paymentMounted || paidIntent) openModal(); else startPayment();
+  });
   payButton.addEventListener('click', pay);
   updateUi();
 

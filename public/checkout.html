@@ -44,14 +44,26 @@
         <p id="checkout-status" class="store-status" role="status" aria-live="polite"></p>
         <a id="checkout-link" class="back-link" href="/index.html" hidden></a>
         <button id="payment-start" class="store-button dark full-width" type="button" data-i18n="checkout_continue_payment" disabled>Enter payment details</button>
-        <div id="payment-section">
-          <div id="payment-element"></div>
-          <button id="pay-button" class="store-button dark full-width" type="button" data-i18n="checkout_pay_now" hidden>Pay now</button>
-        </div>
         <p id="checkout-step-hint" class="form-note" aria-live="polite"></p>
       </aside>
     </div>
   </main>
+  <div id="payment-modal" class="payment-modal" hidden>
+    <div class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-modal-title" tabindex="-1">
+      <span class="payment-sentinel" data-edge="start" tabindex="0" aria-hidden="true"></span>
+      <div class="payment-dialog-head">
+        <h2 id="payment-modal-title" data-i18n="checkout_payment_title">Payment details</h2>
+        <button id="payment-close" class="payment-close" type="button" data-i18n-aria-label="checkout_close" aria-label="Close">&times;</button>
+      </div>
+      <div id="payment-element"></div>
+      <div class="payment-dialog-foot">
+        <p id="payment-status" class="store-status" role="status" aria-live="polite"></p>
+        <a id="payment-link" class="back-link" href="/index.html" hidden></a>
+        <button id="pay-button" class="store-button dark full-width" type="button" data-i18n="checkout_pay_now" hidden>Pay now</button>
+      </div>
+      <span class="payment-sentinel" data-edge="end" tabindex="0" aria-hidden="true"></span>
+    </div>
+  </div>
   <script src="/config.js"></script>
   <script src="/scripts/storefront.js"></script>
   <script src="/scripts/shipping.js"></script>
